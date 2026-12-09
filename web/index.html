@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mutant — AI Test-Gap Hunter</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>Mutant <span class="sub">AI Test-Gap Hunter</span></h1>
+  <p class="tagline">Runs real mutation testing (AST operators + a subprocess pytest run per mutant), finds the surviving mutants your test suite misses, and generates new tests that actually kill them — then re-verifies the mutation score, not just reports a before number.</p>
+  <p class="hint" id="qwenNote"></p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="hunt">Hunt &amp; fill</button>
+  <button class="tab-btn" data-tab="coverage">Coverage sweep</button>
+  <button class="tab-btn" data-tab="how">How it works</button>
+</nav>
+
+<main>
+  <section id="tab-hunt" class="tab-panel active">
+    <div class="card">
+      <h2>Module under test</h2>
+      <pre id="targetSource"></pre>
+      <button id="btnHunt">Hunt for gaps and generate tests</button>
+    </div>
+    <div id="huntOut"></div>
+  </section>
+
+  <section id="tab-coverage" class="tab-panel">
+    <h2>Fallback vs Qwen: how much of the gap does each actually close?</h2>
+    <p class="hint">Measured mutation-score improvement from the mechanical fallback alone, versus with the real Qwen call enabled.</p>
+    <div id="sweepOut">Loading…</div>
+  </section>
+
+  <section id="tab-how" class="tab-panel">
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>Mutants are generated with Python's own <code>ast</code> module</strong> — comparison-operator flips, arithmetic-operator flips, logical-operator flips, boolean-literal flips, and ±1 constant mutations — re-parsed from source and unparsed with <code>ast.unparse</code> (stdlib, no extra dependency).</li>
+      <li><strong>Every mutant is actually run</strong> against the real (bundled, deliberately incomplete) existing test suite in an isolated subprocess <code>pytest</code> call — never <code>exec()</code>'d in this process.</li>
+      <li><strong>Two gap-filling paths</strong>: a mechanical fallback that calls the REAL, un-mutated function at a boundary value to compute the correct expected output (so generated tests are correct by construction, not guessed), and an optional real Qwen2.5-Coder-3B call for gaps that need actual understanding of the function's logic (a tie-break rule, a compound boolean) — validated and then re-run to confirm it actually kills what it claims to, exactly like Specwright (Day 22).</li>
+      <li><strong>Not every surviving mutant is a real test gap.</strong> Two of this module's mutants are genuine <em>equivalent mutants</em> — provably unkillable by any input, verified by exhaustive brute force during development — see the README for why pretending every survivor is a "gap" would be dishonest.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
